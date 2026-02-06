@@ -7,31 +7,41 @@ function Registration() {
     password: ""
   });
 
-  const [error, setError] = useState("");
+  const [status, setStatus] = useState("");
 
   const handleChange = (e) => {
     setForm({ ...form, [e.target.name]: e.target.value });
-    setError("");
+    setStatus("");
   };
 
-  const validatePassword = (password) => {
-    const pattern =
-      /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/;
-    return pattern.test(password);
-  };
-
-  const handleSubmit = (e) => {
+  const handleRegister = async (e) => {
     e.preventDefault();
+    setStatus("Registering...");
 
-    if (!validatePassword(form.password)) {
-      setError(
-        "Password must be at least 8 characters and include uppercase, lowercase, number, and special character."
+    try {
+      // check existing email
+      const checkRes = await fetch(
+        `http://localhost:3001/users?email=${encodeURIComponent(form.email)}`
       );
-      return;
-    }
+      const existing = await checkRes.json();
 
-    console.log("Registration Data:", form);
-    alert("Registration successful!");
+      if (existing.length > 0) {
+        setStatus("❌ Email already exists");
+        return;
+      }
+
+      // create user
+      await fetch("http://localhost:3001/users", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(form)
+      });
+
+      setStatus("✅ Registration successful");
+      setForm({ name: "", email: "", password: "" });
+    } catch (error) {
+      setStatus("❌ Server error");
+    }
   };
 
   return (
@@ -41,6 +51,7 @@ function Registration() {
       <input
         name="name"
         placeholder="Name"
+        value={form.name}
         onChange={handleChange}
       />
       <br />
@@ -48,6 +59,7 @@ function Registration() {
       <input
         name="email"
         placeholder="Email"
+        value={form.email}
         onChange={handleChange}
       />
       <br />
@@ -56,13 +68,14 @@ function Registration() {
         type="password"
         name="password"
         placeholder="Password"
+        value={form.password}
         onChange={handleChange}
       />
       <br />
 
-      {error && <p style={{ color: "red" }}>{error}</p>}
+      <button onClick={handleRegister}>Register</button>
 
-      <button onClick={handleSubmit}>Register</button>
+      {status && <p>{status}</p>}
     </div>
   );
 }

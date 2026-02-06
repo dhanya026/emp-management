@@ -3,28 +3,54 @@ import { useState } from "react";
 function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [status, setStatus] = useState("");
 
-  const handleSubmit = (e) => {
+  const handleLogin = async (e) => {
     e.preventDefault();
-    console.log("Login:", email, password);
+    setStatus("Checking credentials...");
+
+    try {
+      const res = await fetch(
+        `http://localhost:3001/users?email=${encodeURIComponent(
+          email
+        )}&password=${encodeURIComponent(password)}`
+      );
+
+      const data = await res.json();
+
+      if (data.length > 0) {
+        setStatus("✅ Login successful");
+      } else {
+        setStatus("❌ Invalid email or password");
+      }
+    } catch (error) {
+      setStatus("❌ Server error");
+    }
   };
 
   return (
     <div>
       <h3>Login</h3>
+
       <input
         type="email"
         placeholder="Email"
+        value={email}
         onChange={(e) => setEmail(e.target.value)}
       />
       <br />
+
       <input
         type="password"
         placeholder="Password"
+        value={password}
         onChange={(e) => setPassword(e.target.value)}
       />
       <br />
-      <button onClick={handleSubmit}>Login</button>
+
+      <button onClick={handleLogin}>Login</button>
+
+      {status && <p>{status}</p>}
     </div>
   );
 }
